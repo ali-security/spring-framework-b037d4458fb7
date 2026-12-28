@@ -16,6 +16,8 @@
 
 package org.springframework.web.server.handler;
 
+import java.util.regex.Pattern;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import reactor.core.publisher.Mono;
@@ -42,6 +44,10 @@ import org.springframework.web.server.WebExceptionHandler;
 public class ResponseStatusExceptionHandler implements WebExceptionHandler {
 
 	private static final Log logger = LogFactory.getLog(ResponseStatusExceptionHandler.class);
+
+	private static final Pattern NEWLINE_PATTERN = Pattern.compile("[\n\r]");
+
+	private static final Pattern CONTROL_CHARACTER_PATTERN = Pattern.compile("\\p{Cc}");
 
 
 	@Nullable
@@ -109,7 +115,8 @@ public class ResponseStatusExceptionHandler implements WebExceptionHandler {
 			result = (result.length() > maxLength ? result.substring(0, maxLength) + " (truncated)..." : result);
 		}
 		if (replaceNewlines) {
-			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+			result = NEWLINE_PATTERN.matcher(result).replaceAll("<EOL>");
+			result = CONTROL_CHARACTER_PATTERN.matcher(result).replaceAll("?");
 		}
 		if (value instanceof CharSequence) {
 			result = "\"" + result + "\"";

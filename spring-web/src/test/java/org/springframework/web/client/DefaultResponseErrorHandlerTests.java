@@ -85,11 +85,11 @@ public class DefaultResponseErrorHandlerTests {
 		given(response.getStatusText()).willReturn("Not Found");
 		given(response.getHeaders()).willReturn(headers);
 		given(response.getBody()).willReturn(new ByteArrayInputStream(
-				"Hello\r\n2021-10-01 INFO forged log entry\nWorld".getBytes(StandardCharsets.UTF_8)));
+				"Hello\r\n2021-10-01 INFO forged log entry\n\u001BWorld".getBytes(StandardCharsets.UTF_8)));
 
 		assertThatExceptionOfType(HttpClientErrorException.class)
 				.isThrownBy(() -> handler.handleError(response))
-				.withMessage("404 Not Found: \"Hello<CR><LF>2021-10-01 INFO forged log entry<LF>World\"")
+				.withMessage("404 Not Found: \"Hello<EOL><EOL>2021-10-01 INFO forged log entry<EOL>?World\"")
 				.satisfies(ex -> assertThat(ex.getMessage()).doesNotContain("\n", "\r"));
 	}
 
@@ -106,7 +106,7 @@ public class DefaultResponseErrorHandlerTests {
 
 		assertThatExceptionOfType(UnknownHttpStatusCodeException.class)
 				.isThrownBy(() -> handler.handleError(response))
-				.withMessage("999 Custom status code: \"Hello<CR><LF>World\"");
+				.withMessage("999 Custom status code: \"Hello<EOL><EOL>World\"");
 	}
 
 	@Test

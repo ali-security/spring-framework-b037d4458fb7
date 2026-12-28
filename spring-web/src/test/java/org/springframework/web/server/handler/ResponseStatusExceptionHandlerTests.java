@@ -53,7 +53,7 @@ public class ResponseStatusExceptionHandlerTests extends AbstractResponseStatusE
 		field.set(this.handler, warnLogger);
 
 		Throwable ex = new ResponseStatusException(HttpStatus.BAD_REQUEST,
-				"Bad\r\n2021-10-01 INFO forged log entry\nvalue");
+				"Bad\r\n2021-10-01 INFO forged log entry\n\u001Bvalue");
 		this.handler.handle(this.exchange, ex).block(Duration.ofSeconds(5));
 		assertThat(this.exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
@@ -64,7 +64,7 @@ public class ResponseStatusExceptionHandlerTests extends AbstractResponseStatusE
 		String message = captor.getValue().toString();
 		assertThat(message).doesNotContain("\n", "\r");
 		assertThat(message).contains("Resolved [ResponseStatusException: \"" +
-				"400 BAD_REQUEST \"Bad<CR><LF>2021-10-01 INFO forged log entry<LF>value\"\"] for HTTP GET /");
+				"400 BAD_REQUEST \"Bad<EOL><EOL>2021-10-01 INFO forged log entry<EOL>?value\"\"] for HTTP GET /");
 	}
 
 }
