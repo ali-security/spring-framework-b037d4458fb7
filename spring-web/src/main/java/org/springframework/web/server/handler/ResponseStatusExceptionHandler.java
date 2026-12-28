@@ -1,5 +1,5 @@
 /*
- * Copyright 2002-2020 the original author or authors.
+ * Copyright 2002-2021 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -70,7 +70,7 @@ public class ResponseStatusExceptionHandler implements WebExceptionHandler {
 		// Mirrors AbstractHandlerExceptionResolver in spring-webmvc...
 		String logPrefix = exchange.getLogPrefix();
 		if (this.warnLogger != null && this.warnLogger.isWarnEnabled()) {
-			this.warnLogger.warn(logPrefix + formatError(ex, exchange.getRequest()), ex);
+			this.warnLogger.warn(logPrefix + formatError(ex, exchange.getRequest()));
 		}
 		else if (logger.isDebugEnabled()) {
 			logger.debug(logPrefix + formatError(ex, exchange.getRequest()));
@@ -81,9 +81,40 @@ public class ResponseStatusExceptionHandler implements WebExceptionHandler {
 
 
 	private String formatError(Throwable ex, ServerHttpRequest request) {
-		String reason = ex.getClass().getSimpleName() + ": " + ex.getMessage();
+		String className = ex.getClass().getSimpleName();
+		String message = formatValue(ex.getMessage(), -1, true);
 		String path = request.getURI().getRawPath();
-		return "Resolved [" + reason + "] for HTTP " + request.getMethod() + " " + path;
+		return "Resolved [" + className + ": " + message + "] for HTTP " + request.getMethod() + " " + path;
+	}
+
+	/**
+	 * Format the given value via {@code toString()}, quoting it if it is a
+	 * {@link CharSequence}, truncating at the specified {@code maxLength},
+	 * and compacting it into a single line when {@code replaceNewLines} is set.
+	 * <p>Inlined from spring-core's {@code LogFormatUtils} (5.3.x), since the
+	 * 3-arg variant is not available in spring-core 5.2.11.
+	 */
+	private static String formatValue(@Nullable Object value, int maxLength, boolean replaceNewlines) {
+		if (value == null) {
+			return "";
+		}
+		String result;
+		try {
+			result = value.toString();
+		}
+		catch (Throwable ex) {
+			result = ex.toString();
+		}
+		if (maxLength != -1) {
+			result = (result.length() > maxLength ? result.substring(0, maxLength) + " (truncated)..." : result);
+		}
+		if (replaceNewlines) {
+			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+		}
+		if (value instanceof CharSequence) {
+			result = "\"" + result + "\"";
+		}
+		return result;
 	}
 
 	private boolean updateResponse(ServerHttpResponse response, Throwable ex) {
